@@ -1,0 +1,24 @@
+{
+  "asset": "Paras Signature Chocolate Truffle Cake",
+  "format": "glTF 2.0 binary (.glb)",
+  "file": "paras-signature-chocolate-cake.glb",
+  "size_bytes": 4519212,
+  "mesh_groups": 10,
+  "materials": 10,
+  "embedded_basecolor_textures": 6,
+  "vertices": 63474,
+  "triangles": 118860,
+  "coordinate_system": "Y-up glTF",
+  "components": [
+    "layered chocolate sponge",
+    "vanilla cream filling",
+    "irregular ganache drips",
+    "strawberries with seeds and leaves",
+    "piped cream rosettes",
+    "chocolate shards and curls",
+    "porcelain cake stand",
+    "champagne-gold accents"
+  ],
+  "website_path": "public/models/paras-signature-chocolate-cake.glb",
+  "blender_native_file": "Generated on the user machine via blender/create_blender_scene.py; Blender runtime unavailable in this environment."
+}

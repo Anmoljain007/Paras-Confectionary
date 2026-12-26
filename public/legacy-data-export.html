@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Export Paras browser data</title>
+    <style>
+      body { max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem; color: #30251e; font: 1rem/1.6 system-ui, sans-serif; }
+      h1 { line-height: 1.2; }
+      button { padding: .75rem 1rem; border: 0; border-radius: .4rem; background: #6f2b24; color: white; font: inherit; cursor: pointer; }
+      #status { min-height: 1.6em; }
+    </style>
+    <script src="/legacy-data-export.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Export browser-saved Paras data</h1>
+      <p>This read-only tool exports recognized Paras localStorage and legacy Admin sessionStorage records from this browser profile. It does not upload or delete anything.</p>
+      <p><strong>Privacy:</strong> the file can contain customer names, phone numbers, addresses, order history, Admin session material, and owner edits. Save it securely, review it before import, and do not email or publish it.</p>
+      <button id="export" type="button">Download local data export</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p><a href="/">Return to the store</a></p>
+    </main>
+  </body>
+</html>

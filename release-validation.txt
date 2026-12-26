@@ -1,0 +1,59 @@
+Paras Confectionary MERN release validation
+==========================================
+
+Storefront regression tests
+--------------------------
+$ npm test
+PASS: inventory, store rules, catalogue, deployment, local migrations, cart repricing,
+WhatsApp, nutrition, notification, and performance checks.
+
+Storefront quality checks
+-------------------------
+$ npm run lint
+PASS
+
+$ npm run build
+PASS: Vite production build completed.
+
+Backend quality checks
+----------------------
+$ npm run lint:api
+PASS
+
+$ npm run test:api
+PASS: 13 integration/unit tests across 2 files, using an isolated MongoDB replica set.
+
+Dependency/security checks
+--------------------------
+$ npm audit --audit-level=high
+PASS: 0 vulnerabilities.
+
+$ npm --prefix backend audit --audit-level=high
+PASS: 0 vulnerabilities.
+
+Migration and API documentation checks
+--------------------------------------
+$ node --check backend\scripts\import-local-store.js
+PASS
+
+$ node --check backend\services\paymentService.js
+PASS
+
+$ node --check public\legacy-data-export.js
+PASS
+
+Postman collection JSON parses successfully.
+
+Browser smoke check
+-------------------
+The Account route rendered sign-in and account-creation forms in the browser. API calls
+returned gateway errors because no local MongoDB/API configuration is present; the
+storefront displayed an explicit service-unavailable message. No live database,
+payment, Cloudinary, or WhatsApp provider was configured or tested.
+
+Release archive verification
+----------------------------
+paras-confectionery-release.zip contains 164 project files and excludes node_modules,
+dist, git metadata, and runtime environment files. It extracted cleanly. From the clean
+copy, root npm ci, tests, lint, and production build passed; backend npm ci, lint, and
+tests passed (13 tests across 2 files). Both installs reported zero vulnerabilities.

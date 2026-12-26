@@ -1,0 +1,436 @@
+openapi: 3.1.0
+info:
+  title: Paras Confectionary Store API
+  version: 1.0.0
+  description: Versioned storefront and administrator API. Database transactions require a MongoDB replica set.
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local API through the Vite development proxy or directly
+  - url: https://api.example.com/api/v1
+    description: Replace with the deployed API origin
+security:
+  - accessCookie: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: API and MongoDB health
+      responses:
+        "200": { description: API and database are available }
+        "503": { description: Database is unavailable }
+  /auth/csrf:
+    get:
+      security: []
+      summary: Initialize a CSRF cookie and obtain its matching header token
+      responses:
+        "200": { description: CSRF token returned in data.csrfToken }
+  /auth/register:
+    post:
+      security: []
+      summary: Register and sign in a customer
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone, password]
+              properties:
+                name: { type: string, minLength: 2 }
+                email: { type: string, format: email }
+                phone: { type: string }
+                password: { type: string, minLength: 12 }
+      responses:
+        "201": { description: Customer account created; session cookies set }
+        "400": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      security: []
+      summary: Sign in a customer or administrator
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier: { type: string }
+                password: { type: string, format: password }
+      responses:
+        "200": { description: Authenticated user and HttpOnly session cookies }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/refresh:
+    post:
+      security: []
+      summary: Rotate the refresh session
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      responses:
+        "200": { description: New session cookies issued }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/logout-all:
+    post:
+      summary: Revoke all sessions for current customer or administrator
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      responses:
+        "200": { description: All sessions revoked }
+  /auth/logout:
+    post:
+      security: []
+      summary: Revoke current session
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      responses:
+        "200": { description: Session revoked }
+  /auth/me:
+    get:
+      summary: Return current authenticated user
+      responses:
+        "200": { description: Current customer or administrator }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/profile:
+    patch:
+      summary: Update current customer profile
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Updated profile }
+  /auth/password:
+    post:
+      summary: Change current password and revoke existing sessions
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Password changed }
+        "400": { $ref: "#/components/responses/Error" }
+  /auth/addresses:
+    get:
+      summary: List saved addresses for current customer
+      responses:
+        "200": { description: Customer addresses }
+    post:
+      summary: Add customer address
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "201": { description: Address added }
+  /auth/addresses/{id}:
+    patch:
+      summary: Update saved customer address
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Address updated }
+    delete:
+      summary: Delete saved customer address
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Address deleted }
+  /categories:
+    get:
+      security: []
+      summary: List published categories
+      responses:
+        "200": { description: Published categories }
+    post:
+      summary: Create category (administrator)
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "201": { description: Category created }
+        "403": { $ref: "#/components/responses/Error" }
+  /categories/{id}:
+    patch:
+      summary: Update category (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Category updated }
+    delete:
+      summary: Archive empty category (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Category archived }
+        "409": { $ref: "#/components/responses/Error" }
+  /admin/categories:
+    get:
+      summary: List all categories, including unpublished (administrator)
+      responses:
+        "200": { description: Category list }
+  /products:
+    get:
+      security: []
+      summary: List published products with server-owned availability
+      parameters:
+        - { name: category, in: query, schema: { type: string } }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [price-low, price-high, name] } }
+      responses:
+        "200": { description: Product list }
+    post:
+      summary: Create product (administrator)
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "201": { description: Product created; initial stock is zero unless explicitly set by Admin }
+        "400": { $ref: "#/components/responses/Error" }
+  /products/{id}:
+    get:
+      security: []
+      summary: Get published product
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      responses:
+        "200": { description: Product }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Update product (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Updated product }
+        "403": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Archive product (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Product archived }
+  /products/{id}/restore:
+    post:
+      summary: Restore archived product (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Product restored }
+  /admin/products:
+    get:
+      summary: List products including archived records (administrator)
+      responses:
+        "200": { description: Product list }
+  /products/{id}/stock:
+    put:
+      summary: Set verified product stock (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Stock adjusted and inventory transaction recorded }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/inventory:
+    get:
+      summary: View stock and inventory ledger details (administrator)
+      responses:
+        "200": { description: Inventory records }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/inventory/summary:
+    get:
+      summary: View stock totals and low-stock summary (administrator)
+      responses:
+        "200": { description: Inventory summary }
+  /users:
+    get:
+      summary: List customer accounts (administrator)
+      responses:
+        "200": { description: Customer account list }
+  /users/{id}/status:
+    patch:
+      summary: Enable or disable user account (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Account status updated }
+  /orders:
+    get:
+      summary: List store orders (administrator)
+      responses:
+        "200": { description: Orders }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      security: []
+      summary: Place an order; prices, totals, stock, and payment state are determined server-side
+      parameters:
+        - { $ref: "#/components/parameters/csrf" }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 16 }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "201": { description: Order accepted and inventory reserved transactionally }
+        "409": { $ref: "#/components/responses/Error" }
+  /orders/mine:
+    get:
+      security: []
+      summary: List orders accessible to current customer or guest session
+      responses:
+        "200": { description: Accessible orders }
+  /orders/{id}:
+    get:
+      security: []
+      summary: Get an owned or guest-session order
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      responses:
+        "200": { description: Order }
+        "404": { $ref: "#/components/responses/Error" }
+  /orders/{id}/cancel:
+    post:
+      security: []
+      summary: Cancel an eligible owned order and restore stock once
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Order cancelled }
+        "409": { $ref: "#/components/responses/Error" }
+  /orders/{id}/status:
+    patch:
+      summary: Advance order status (administrator)
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Order status updated }
+  /orders/{id}/payment:
+    post:
+      security: []
+      summary: Create or retrieve the Razorpay provider order for an owned order
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Razorpay checkout configuration }
+        "503": { $ref: "#/components/responses/Error" }
+  /orders/{id}/payment/verify:
+    post:
+      security: []
+      summary: Verify Razorpay signature and provider-captured payment
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { description: Provider-confirmed payment status }
+        "409": { $ref: "#/components/responses/Error" }
+  /webhooks/razorpay:
+    post:
+      security: []
+      summary: Receive signed Razorpay payment.captured notifications
+      description: Verifies the signature against the unparsed request body and is idempotent for repeated captured events.
+      parameters:
+        - name: X-Razorpay-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Event accepted or already processed }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /reservations/availability:
+    get:
+      security: []
+      summary: Check table availability for an India-local date/time
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: time, in: query, required: true, schema: { type: string } }
+        - { name: guests, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 8 } }
+      responses:
+        "200": { description: Available tables }
+  /reservations:
+    get:
+      security: []
+      summary: List reservations for the current authenticated or guest session
+      responses:
+        "200": { description: Accessible reservations }
+    post:
+      security: []
+      summary: Create a reservation with transactional table-slot locking
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "201": { description: Reservation created }
+        "409": { $ref: "#/components/responses/Error" }
+  /reservations/{id}:
+    delete:
+      security: []
+      summary: Cancel an owned reservation
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/csrf" }
+      responses:
+        "200": { description: Reservation cancelled }
+  /uploads/products:
+    post:
+      summary: Upload product image (administrator, Cloudinary required)
+      parameters: [ { $ref: "#/components/parameters/csrf" } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "201": { description: Image uploaded }
+        "503": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    accessCookie:
+      type: apiKey
+      in: cookie
+      name: paras_access
+  parameters:
+    csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Token returned by GET /auth/csrf; required for state-changing requests.
+      schema: { type: string }
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  requestBodies:
+    JsonObject:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
+  responses:
+    Error:
+      description: Structured API error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  requestId: { type: string }
